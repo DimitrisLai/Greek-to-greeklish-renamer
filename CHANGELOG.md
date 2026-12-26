@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.5.1 — Undo safety update
+- Stop on undo log failure. Restore the last name without overwriting existing files, or preserve its mapping and warn the user.
+- Keep completed CSV rows usable after a failed write or flush. Block automatic undo if recovery is uncertain.
+- Skip all dependent descendants of an unrestored folder and continue independent branches.
+- Test logging failures, blocked recovery, nested folders and unrelated files at occupied paths.
+
 ## v2.5.0 (2026-10-23)
 - Add a Black theme alongside Light, switchable instantly from the app header.
 - Save the appearance preference locally; older settings default to Light without changing existing choices.

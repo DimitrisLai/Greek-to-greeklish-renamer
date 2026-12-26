@@ -1,4 +1,4 @@
-GREEK TO GREEKLISH RENAMER v2.5.0
+GREEK TO GREEKLISH RENAMER v2.5.1
 Created by Dimitris Laidis | MIT License
 
 WINDOWS DESKTOP APP (no Python needed)
@@ -62,3 +62,10 @@ NEW IN 2.5.0:
 - Click Black theme in the upper area of the window to switch to dark appearance.
 - Click Light theme to return. Your choice is remembered on the next launch.
 - Switching themes never changes the selected files, preview, or filenames.
+
+UNDO SAFETY IN 2.5.1
+- If the undo log fails, the batch stops and tries to restore the last name.
+- Export results to a working drive before closing. Keep any .pending.json file
+  with its original CSV. It contains the last attempted mapping. Verify both
+  paths and back up your files before manual recovery. Do not force Undo.
+- When Undo skips a folder it also skips every change beneath that folder.

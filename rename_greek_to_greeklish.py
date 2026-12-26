@@ -13,6 +13,8 @@ import errno
 import ctypes
 import ctypes.util
 import csv
+import io
+import json
 import os
 import stat
 import sys
@@ -35,7 +37,7 @@ def _configure_unicode_console() -> None:
 
 _configure_unicode_console()
 
-VERSION = "2.5.0"
+VERSION = "2.5.1"
 
 # Modern Greek -> ASCII transcription, inspired by ELOT 743 / ISO 843.
 # This is NOT a certified, fully reversible implementation: accents are removed.
@@ -269,6 +271,9 @@ def undo(root: Path, log_file: Path, *, confirmed: bool = False) -> tuple[int, i
     log_file = Path(log_file).expanduser().resolve()
     if not log_file.is_file():
         raise FileNotFoundError(f"Undo log not found: {log_file}")
+    pending = log_file.with_suffix(".pending.json")
+    if is_occupied(pending):
+        raise ValueError(f"Unresolved rename. Inspect {pending} and verify the paths before using Undo.")
     with log_file.open("r", newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames != ["old_relative_path", "new_relative_path"]:
@@ -277,6 +282,8 @@ def undo(root: Path, log_file: Path, *, confirmed: bool = False) -> tuple[int, i
 
     # Validate ALL rows before touching the filesystem.
     for row in rows:
+        if None in row or not all(row.values()):
+            raise ValueError("Incomplete undo log entry")
         old_relative = Path(row["old_relative_path"])
         new_relative = Path(row["new_relative_path"])
         if old_relative.is_absolute() or new_relative.is_absolute():
@@ -293,21 +300,30 @@ def undo(root: Path, log_file: Path, *, confirmed: bool = False) -> tuple[int, i
             return (0, len(rows))
 
     restored = 0
+    # Paths in child rows still use the original parent name. If a parent
+    # cannot be restored, that name may now refer to an unrelated tree.
+    blocked: set[Path] = set()
     for row in reversed(rows):
         old = root / row["old_relative_path"]
         new = root / row["new_relative_path"]
-        if not is_occupied(new):
-            print(f"[SKIP] Missing: {new}")
-            continue
-        if is_occupied(old):
-            print(f"[SKIP] Already occupied: {old}")
+        if any(parent in blocked for path in (old, new) for parent in path.parents):
+            print(f"[SKIP] Parent was not restored: {new}")
             continue
         try:
-            rename_no_overwrite(new, old)
-            print(f"[UNDO] {new.relative_to(root)} -> {old.relative_to(root)}")
-            restored += 1
+            if not is_occupied(new):
+                print(f"[SKIP] Missing: {new}")
+            elif is_occupied(old):
+                print(f"[SKIP] Already occupied: {old}")
+            else:
+                rename_no_overwrite(new, old)
+                print(f"[UNDO] {new.relative_to(root)} -> {old.relative_to(root)}")
+                restored += 1
+                continue
         except OSError as exc:
             print(f"[ERROR] {new.name}: {exc}")
+        # A missing entry cannot be classified with is_dir(). Blocking
+        # exact path components also works for older two-column logs.
+        blocked.add(old)
     print(f"\nRestored: {restored}/{len(rows)}")
     return (restored, len(rows))
 
@@ -377,54 +393,147 @@ def rename_no_overwrite(old: Path, new: Path) -> None:
                   'Atomic no-overwrite rename is not supported on this filesystem.', str(new))
 
 
+class UndoLogError(OSError):
+    """Stop the batch while keeping the exact outcome available to the UI."""
+
+    def __init__(self, message: str, renamed: int, log: Path):
+        super().__init__(message)
+        self.renamed = renamed
+        self.log = log
+
+
+def _write_row(handle, fields: list[str]) -> int:
+    # Track actual UTF-8 bytes, including quoted names and CRLF, so even a
+    # partial write or a delayed flush on close can be cut back precisely.
+    row = io.StringIO(newline="")
+    csv.writer(row).writerow(fields)
+    text = row.getvalue()
+    if handle.write(text) != len(text):
+        raise OSError("Short write to undo CSV")
+    handle.flush()
+    return len(text.encode("utf-8"))
+
+
+class _RenameBatch:
+    """Track only confirmed CSV bytes and one move that may need recovery."""
+
+    def __init__(self, root: Path, logfile: Path):
+        self.root = root
+        self.logfile = logfile
+        self.pending = logfile.with_suffix(".pending.json")
+        self.renamed = 0
+        self.valid_bytes = 0
+        self.problem = ""
+        self.keep_pending = False
+        self.trim_log = False
+
+    def move_one(self, old: Path, new: Path, recovery, handle) -> tuple[str, str]:
+        if not is_occupied(old):
+            return "skipped", "Source no longer exists"
+        if is_occupied(new):
+            return "skipped", "Destination is already occupied"
+
+        # Reuse a single unbuffered record. A failed rollback on a full disk
+        # must leave an exact mapping even if the results CSV also fails.
+        pair = [str(old.relative_to(self.root)), str(new.relative_to(self.root))]
+        record = json.dumps({"original": pair[0], "destination": pair[1],
+                             "valid_csv_bytes": self.valid_bytes}).encode("utf-8")
+        try:
+            recovery.seek(0)
+            if recovery.write(record) != len(record):
+                raise OSError("Short write to recovery record")
+            recovery.truncate()
+        except OSError as exc:
+            self.problem = f"Cannot prepare recovery record. No change to {old}: {exc}"
+            return "failed", self.problem
+
+        try:
+            identity = old.lstat()
+            rename_no_overwrite(old, new)
+        except FileExistsError:
+            return "skipped", "Destination became occupied during rename"
+        except OSError as exc:
+            return "failed", f"{type(exc).__name__}: {exc}"
+
+        try:
+            self.valid_bytes += _write_row(handle, pair)
+        except (OSError, UnicodeError, csv.Error) as exc:
+            self.trim_log = True
+            self.problem = f"Undo log write failed: {exc}."
+            try:
+                if not os.path.samestat(identity, new.lstat()):
+                    raise OSError("Destination identity changed")
+                rename_no_overwrite(new, old)
+            except OSError as rollback_error:
+                self.keep_pending = True
+                self.problem += (f" Could not reverse {old} -> {new}: {rollback_error}."
+                                 " This change is outside the completed CSV entries.")
+            else:
+                self.problem += f" Restored the original name: {old}."
+                return "failed", self.problem
+
+        # A rename still in effect must count even if it is only recorded
+        # in the recovery file. The caller stops on the first log error.
+        self.renamed += 1
+        return "renamed", self.problem
+
+    def finish(self) -> None:
+        if self.trim_log:
+            # Close first: close() may retry an earlier failed buffered write.
+            try:
+                os.truncate(self.logfile, self.valid_bytes)
+            except OSError as exc:
+                self.keep_pending = True
+                self.problem += f" Could not remove the incomplete CSV row: {exc}."
+        if not self.keep_pending:
+            try:
+                self.pending.unlink()
+            except OSError as exc:
+                self.problem += f" Could not remove the recovery record: {exc}."
+                self.keep_pending = True
+        if self.keep_pending:
+            self.problem += f" Undo blocked. Inspect {self.pending} before recovery."
+        if self.problem:
+            raise UndoLogError(self.problem, self.renamed, self.logfile)
+
+
 def apply_plan(root: Path, plan: list[tuple[Path, Path]], *, progress_callback=None,
                result_callback=None, stop_requested: Callable[[], bool] | None = None) -> tuple[int, Path]:
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     logfile = root / f"greeklish_rename_log_{stamp}.csv"
-    renamed = 0
-    with logfile.open("w", newline="", encoding="utf-8-sig") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["old_relative_path", "new_relative_path"])
-        handle.flush()
-        completed = 0
-        for old, new in plan:
-            # A stop is honored ONLY between filesystem operations. Never kill
-            # an in-flight rename or leave its CSV undo entry unwritten.
-            if stop_requested is not None and stop_requested():
-                break
-            status, reason = 'renamed', ''
-            try:
-                if not is_occupied(old):
-                    status, reason = 'skipped', 'Source no longer exists'
-                    print(f"[SKIP] Source missing: {old}")
-                elif is_occupied(new):
-                    status, reason = 'skipped', 'Destination is already occupied'
-                    print(f"[SKIP] Destination taken: {new}")
-                else:
-                    try:
-                        rename_no_overwrite(old, new)
-                        writer.writerow([str(old.relative_to(root)), str(new.relative_to(root))])
-                        handle.flush()
-                        renamed += 1
-                    except OSError as exc:
-                        status = 'skipped' if isinstance(exc, FileExistsError) or exc.errno == errno.EEXIST else 'failed'
-                        reason = ('Destination became occupied during rename' if status == 'skipped'
-                                  else f'{type(exc).__name__}: {exc}')
-                        print(f"[ERROR] {old.name}: {exc}")
-            finally:
-                completed += 1
-                if result_callback is not None:
-                    try:
-                        result_callback(old, new, status, reason)
-                    except Exception as exc:
-                        # A reporting callback cannot interrupt renaming.
-                        print(f"[WARN] Result reporting failed: {exc}")
-                if progress_callback is not None:
-                    try:
-                        progress_callback(completed, len(plan), renamed)
-                    except Exception as exc:
-                        print(f"[WARN] Progress reporting failed: {exc}")
-    return (renamed, logfile)
+    batch = _RenameBatch(root, logfile)
+    with batch.pending.open("xb", buffering=0) as recovery:
+        try:
+            if is_occupied(logfile):
+                raise FileExistsError(f"Undo CSV already exists: {logfile}")
+            with logfile.open("w", newline="", encoding="utf-8-sig") as handle:
+                # The UTF-8 BOM adds three bytes to the first write only.
+                batch.valid_bytes = 3 + _write_row(handle, ["old_relative_path", "new_relative_path"])
+                for completed, (old, new) in enumerate(plan, 1):
+                    if stop_requested is not None and stop_requested():
+                        break
+                    status, reason = batch.move_one(old, new, recovery, handle)
+                    if reason:
+                        print(f"[{status.upper()}] {old.name}: {reason}")
+                    if result_callback is not None:
+                        try:
+                            result_callback(old, new, status, reason)
+                        except Exception as exc:
+                            print(f"[WARN] Result reporting failed: {exc}")
+                    if progress_callback is not None:
+                        try:
+                            progress_callback(completed, len(plan), batch.renamed)
+                        except Exception as exc:
+                            print(f"[WARN] Progress reporting failed: {exc}")
+                    if batch.problem:
+                        break
+        except (OSError, UnicodeError, csv.Error) as exc:
+            # A buffered stream may fail again while closing. Never resume.
+            batch.problem = batch.problem or f"Undo log error: {exc}."
+            if batch.renamed and not batch.trim_log:
+                batch.keep_pending = True
+    batch.finish()
+    return (batch.renamed, logfile)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -485,6 +594,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         renamed, log = apply_plan(root, plan)
+    except UndoLogError as exc:
+        print(f"[ERROR] Batch stopped. {exc}\nRenamed: {exc.renamed}/{len(plan)}"
+              f"\nUndo log path: {exc.log}", file=sys.stderr)
+        return 1
     except OSError as exc:
         print(f"[ERROR] Could not create undo log: {exc}", file=sys.stderr)
         return 1

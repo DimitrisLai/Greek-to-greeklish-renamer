@@ -27,7 +27,8 @@ class ResultsDialog(tk.Toplevel):
         self.transient(parent)
         main = tk.Frame(self, bg=PAPER, padx=18, pady=15)
         main.pack(fill='both', expand=True)
-        heading = ('Stopped safely' if report.stopped else
+        heading = ('Stopped — undo log error' if report.log_error else
+                   'Stopped safely' if report.stopped else
                    'Completed with issues' if report.failed_count or report.skipped_count else 'Completed')
         tk.Label(main, text=heading, font=(FONT, 15, 'bold'), bg=PAPER, fg=NAVY).pack(anchor='w')
         summary = (f'{report.renamed_count:,} renamed   •   {report.skipped_count:,} skipped   •   '

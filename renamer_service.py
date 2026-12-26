@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Tuple, Callable, Collection
 
-from rename_greek_to_greeklish import apply_plan, is_link_or_junction, plan_renames, undo
+from rename_greek_to_greeklish import UndoLogError, apply_plan, is_link_or_junction, plan_renames, undo
 from csv_safety import spreadsheet_cell
 
 Operation = tuple[Path, Path]
@@ -209,6 +209,7 @@ class RenameReport:
     remaining_count: int
     stopped: bool
     report_file: Path | None = None
+    log_error: str = ""
 
     def export_csv(self, path: Path) -> None:
         with Path(path).open('w', newline='', encoding='utf-8-sig') as out:
@@ -224,10 +225,10 @@ def execute_preview_report(preview: RenamePreview, selected: Iterable[Operation]
                            stop_requested: Callable[[], bool] | None = None,
                            progress_callback=None,
                            extension_overrides: Collection[Path] = ()) -> RenameReport:
-    """Run safely with a per-file result. Returns an undo log even after a stop.
+    """Return per-file results, including the actual changes on a logging failure.
 
     The original CLI API and CSV undo format are unchanged. A safe stop is
-    checked between operations; every completed rename is flushed to the log.
+    checked between operations. Check log_error before relying on the CSV.
     """
     updated = create_preview(preview.root, recursive=preview.recursive,
                              rename_folders=preview.rename_folders,
@@ -240,8 +241,12 @@ def execute_preview_report(preview: RenamePreview, selected: Iterable[Operation]
     def collect(old: Path, new: Path, status: str, reason: str) -> None:
         outcomes.append(RenameRecord(old, new, status, reason))
 
-    renamed, log = apply_plan(preview.root, list(plan), progress_callback=progress_callback,
-                              result_callback=collect, stop_requested=stop_requested)
+    log_error = ""
+    try:
+        renamed, log = apply_plan(preview.root, list(plan), progress_callback=progress_callback,
+                                  result_callback=collect, stop_requested=stop_requested)
+    except UndoLogError as exc:
+        renamed, log, log_error = exc.renamed, exc.log, str(exc)
     attempted = {record.old: record for record in outcomes}
     selected_by_old = dict(plan)
     all_rows = []
@@ -250,7 +255,7 @@ def execute_preview_report(preview: RenamePreview, selected: Iterable[Operation]
             all_rows.append(attempted[old])
         elif old in selected_by_old:
             all_rows.append(RenameRecord(old, selected_by_old[old], 'not processed',
-                                         'Stopped safely before this item'))
+                                         'Undo logging failed' if log_error else 'Stopped safely before this item'))
         else:
             all_rows.append(RenameRecord(old, automatic, 'excluded', 'Unchecked in the preview'))
     report = RenameReport(
@@ -259,7 +264,8 @@ def execute_preview_report(preview: RenamePreview, selected: Iterable[Operation]
         skipped_count=sum(row.status == 'skipped' for row in outcomes),
         failed_count=sum(row.status == 'failed' for row in outcomes),
         excluded_count=len(preview.operations)-len(plan),
-        remaining_count=len(plan)-len(outcomes), stopped=len(outcomes)<len(plan),
+        remaining_count=len(plan)-len(outcomes),
+        stopped=bool(log_error) or len(outcomes)<len(plan), log_error=log_error,
     )
     # Keep a durable per-item report alongside the CSV undo log. A failure to
     # write the optional report must never discard the successful undo log.

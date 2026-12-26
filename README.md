@@ -2,23 +2,17 @@
 
 **A safe Windows desktop app for converting Greek filenames and folder names to Greeklish.**
 
-[![Download for Windows · 2.5.0 FINAL ZIP](https://img.shields.io/badge/Download_for_Windows-2.5.0_FINAL_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.0/Greeklish-Renamer-v2.5.0-Windows-Dimitris-Laidis.zip)
+[![Download for Windows · 2.5.1 FINAL ZIP](https://img.shields.io/badge/Download_for_Windows-2.5.1_FINAL_ZIP-086862?style=for-the-badge)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.1/Greeklish-Renamer-v2.5.1-Windows-Dimitris-Laidis.zip)
 
-[![Windows build · passed](https://img.shields.io/badge/Windows_build-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679880)
-[![102 regression tests · passed](https://img.shields.io/badge/102_regression_tests-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679700)
-[![Windows and Linux CI · passed](https://img.shields.io/badge/Windows_and_Linux_CI-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679700)
-[![Theme GUI smoke · passed](https://img.shields.io/badge/Theme_GUI_smoke-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679700)
-[![Windows EXE smoke · passed](https://img.shields.io/badge/Windows_EXE_smoke-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679880)
-[![ZIP and PDF manual · passed](https://img.shields.io/badge/ZIP_and_PDF_manual-passed-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679880)
-[![SHA-256 manifest · validated](https://img.shields.io/badge/SHA--256_manifest-validated-237647?style=flat-square)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679880)
+[![Windows release](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/workflows/release-v2.5.1.yml/badge.svg)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/workflows/release-v2.5.1.yml)
 
-[Source ZIP](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.0/Greeklish-Renamer-v2.5.0-Source-Dimitris-Laidis.zip) · [PDF manual](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.0/Greek_to_Greeklish_Renamer_User_Manual_v2.5.0_Dimitris_Laidis.pdf) · [SHA-256 checksums](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.0/SHA256SUMS.txt) · [Release notes](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/tag/v2.5.0) · [What passed](#release-verification)
+[Source ZIP](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.1/Greeklish-Renamer-v2.5.1-Source-Dimitris-Laidis.zip) · [PDF manual](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.1/Greek_to_Greeklish_Renamer_User_Manual_v2.5.1_Dimitris_Laidis.pdf) · [SHA-256 checksums](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.1/SHA256SUMS.txt) · [Release notes](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/tag/v2.5.1) · [Release checks](#release-verification)
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 [![MIT License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Python tests](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/workflows/tests.yml/badge.svg)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/workflows/tests.yml)
 
-**Version 2.5.0 · Created by Dimitris Laidis · MIT License**
+**Version 2.5.1 · Created by Dimitris Laidis · MIT License**
 
 ## Project status — Feature-complete for 2026
 
@@ -30,7 +24,7 @@ This is a **feature-complete / maintenance-only status**, not an archived or aba
 
 ## Download
 
-**[Download the Windows ZIP (v2.5.0)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.0/Greeklish-Renamer-v2.5.0-Windows-Dimitris-Laidis.zip)**
+**[Download the Windows ZIP (v2.5.1)](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.1/Greeklish-Renamer-v2.5.1-Windows-Dimitris-Laidis.zip)**
 
 The **Windows ZIP** contains `GreeklishRenamer.exe` (no Python required), `README_FIRST.txt`, `LICENSE`, and the user manual. **Extract the ZIP before running the EXE.** The Source ZIP includes the GUI, original CLI, tests and documentation. The app runs locally: no accounts, ads, telemetry, uploads or network lookups.
 
@@ -39,27 +33,20 @@ The **Windows ZIP** contains `GreeklishRenamer.exe` (no Python required), `READM
 The release includes `SHA256SUMS.txt` with SHA-256 digests of the Windows ZIP, Source ZIP and PDF. In PowerShell, run:
 
 ```powershell
-(Get-FileHash .\Greeklish-Renamer-v2.5.0-Windows-Dimitris-Laidis.zip -Algorithm SHA256).Hash
+(Get-FileHash .\Greeklish-Renamer-v2.5.1-Windows-Dimitris-Laidis.zip -Algorithm SHA256).Hash
 ```
 
 Compare the result with the official release `SHA256SUMS.txt`. Hashes confirm file integrity against the published manifest, not independent code-signing trust. Signing is a separate process.
 
+## Undo safety update
+
+Use 2.5.1 for batch renames and for restoring existing logs. If writing the undo log fails, the batch stops immediately. Check the results before closing the window and export them to a working drive if needed. If Undo cannot restore a parent folder, it leaves that folder’s descendants alone and continues with independent branches.
+
 ## Release verification
 
-Recorded checks for **v2.5.0**, with evidence from [test workflow](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679700) and [release workflow](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/runs/39979679880). These badges represent completed checks for this release, not guarantees of future builds or all real-world environments.
+[Windows and Linux tests](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/workflows/tests.yml) · [Release workflow](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/actions/workflows/release-v2.5.1.yml) · [SHA-256 manifest](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.1/SHA256SUMS.txt)
 
-| Completed check | Result | Coverage |
-|---|---|---|
-| 102 automated regressions | **PASS** | Greek transliteration, filename/folder renaming, recursive scans, dry run, Unicode, content and extension protection, selective/manual edits, invalid names and collision prevention. |
-| Batch and undo safety | **PASS** | Progress, 1,000-name automated workload and undo, safe stopping, CSV reports, history, atomic no-overwrite checks and stale previews. |
-| Settings, filters and Explorer contract | **PASS** | File-type filters, remembered folder/preferences, scan cancellation, mocked per-user registry installation/removal, preview-only Explorer commands, theme contrast and persistence. |
-| Windows/Linux matrix and GUI smoke | **PASS** | Python 3.10 and 3.13 on both OSes; headless filesystem self-tests and actual Tk widget Black/Light theme tests under Linux/Xvfb. |
-| Native Windows EXE smoke | **PASS** | Windows build, product identity, frozen EXE selective-editing and undo smoke test. |
-| Release packages and manual | **PASS** | Ten-page PDF build, Windows/source ZIP validation, SHA-256 manifest generation and validation. |
-
-Release notes also report a successful user batch of over 1,700 filenames; this is user-reported, not an independent benchmark. Full interactive Windows desktop acceptance is still recommended. The Explorer integration uses the classic menu on Windows 11; the modern top-level menu is not implemented. The EXE is unsigned.
-
-[Published SHA-256 manifest](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/download/v2.5.0/SHA256SUMS.txt) lets users compare their downloads against the release checksums; it is not a digital signature.
+The suite covers undo log write and flush failures, blocked folder restoration and independent branches. The release workflow also tests the packaged Windows EXE, version metadata, ten-page manual, ZIPs and SHA-256 checksums. The executable is unsigned. Keep an independent backup of important files.
 
 ## New in v2.5.0
 
@@ -106,7 +93,7 @@ Use the **Black theme / Light theme** button at the top to choose a dark or ligh
 
 ### First use
 
-1. Download the [v2.4.0 Windows ZIP](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/tag/v2.5.0) and extract it.
+1. Download the [v2.5.1 Windows ZIP](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/tag/v2.5.1) and extract it.
 2. Double-click **GreeklishRenamer.exe**.
 3. Click **Browse…** and choose a small folder to test.
 4. Choose All files or a custom file type, then click **Preview changes**. The scan indicator shows live folder/file counts.
@@ -157,7 +144,7 @@ GitHub Actions runs regression tests on **Windows and Linux** using **Python 3.1
 
 ## Documentation and support
 
-- [PDF User Manual — v2.5.0](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/tag/v2.5.0) (included with the Windows ZIP)
+- [PDF User Manual — v2.5.1](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/releases/tag/v2.5.1) (included with the Windows ZIP)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
 - [Report an issue](https://github.com/DimitrisLai/Greek-to-greeklish-renamer/issues) using fictional filenames and nonsensitive paths
 

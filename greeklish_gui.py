@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Greek to Greeklish Renamer 2.5.0 — native Windows desktop UI.
+"""Greek to Greeklish Renamer 2.5.1 — native Windows desktop UI.
 
 Built with Python's standard-library Tkinter. No Tk calls occur on worker threads.
 The existing command-line renamer remains available separately.
@@ -135,6 +135,23 @@ def check_headless_build() -> int:
             return 25
         if restore(settings).file_type_preset != 'MP3 only':
             return 26
+    # Exercise dependent undo entries in the packaged executable too.
+    with tempfile.TemporaryDirectory(prefix='greeklish-undo-test-') as folder:
+        root = Path(folder).resolve()
+        source = root / 'Δοκιμή'
+        source.mkdir()
+        (source / 'ά.txt').write_bytes(b'original')
+        preview = create_preview(root, recursive=True, rename_folders=True)
+        report = execute_preview_report(preview, preview.operations)
+        if report.renamed_count != 2 or report.log_error:
+            return 27
+        source.mkdir()
+        unrelated = source / 'a.txt'
+        unrelated.write_bytes(b'other')
+        if restore_log(root, report.log) != (0, 2):
+            return 28
+        if unrelated.read_bytes() != b'other' or (root / 'Dokimi/a.txt').read_bytes() != b'original':
+            return 29
     return 0
 
 
@@ -683,7 +700,7 @@ class GreeklishWindow(WindowLayoutMixin):
                 self.state.set('STOPPED' if report.stopped else
                                'PARTIAL' if report.failed_count or report.skipped_count else 'COMPLETE')
                 self.counter.set(f'{report.renamed_count:,} renamed / {report.selected_count:,} selected')
-                self.summary.set(f'CSV undo log: {report.log.name}')
+                self.summary.set('Undo log error — check results' if report.log_error else f'CSV undo log: {report.log.name}')
                 if not report.stopped:
                     self.apply_meter.set(100)
                 self.apply_meter_label.set(f'{report.processed_count:,}/{report.selected_count:,} processed'
@@ -691,6 +708,10 @@ class GreeklishWindow(WindowLayoutMixin):
                 self.progress.set(f'{report.renamed_count:,} renamed  •  {report.failed_count:,} failed'
                                   f'  •  {report.skipped_count:,} skipped  •  Undo: {report.log}')
                 self._sync_controls()
+                if report.log_error:
+                    messagebox.showerror('Renaming stopped — undo log error',
+                                         report.log_error + '\n\nCheck the results. Export them to a working drive before closing.',
+                                         parent=self.root)
                 ResultsDialog(self.root, report)
             elif label == 'UNDO':
                 restored, total = value
@@ -700,7 +721,7 @@ class GreeklishWindow(WindowLayoutMixin):
                 self.state.set('RESTORED' if restored == total else 'PARTIAL')
                 self.summary.set(f'Restored {restored} of {total} recorded paths.')
                 self.progress.set('Run Preview to see any remaining Greek filenames.')
-                messagebox.showinfo('Undo result', f'Restored {restored} of {total} recorded paths.\nIf not all rows were restored, check for missing files or occupied original names.', parent=self.root)
+                messagebox.showinfo('Undo result', f'Restored {restored} of {total} recorded paths.\nIf not all rows were restored, check for missing files or occupied original names. Children of unrestored folders are skipped.', parent=self.root)
             self._sync_controls()
         self._drain_timer = self.root.after(80, self._drain_messages)
 

@@ -17,3 +17,4 @@ assets/GreeklishRenamer.ico
 assets/GreeklishRenamer.png
 # Results CSV logs can contain private filenames
 greeklish_result_log_*.csv
+greeklish_rename_log_*.pending.json

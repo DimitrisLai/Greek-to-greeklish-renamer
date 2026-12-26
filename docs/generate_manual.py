@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Produce the public v2.5.0 user manual (build-time dependency: ReportLab)."""
+"""Produce the public v2.5.1 user manual (build-time dependency: ReportLab)."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +13,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
-VERSION = '2.5.0'
+VERSION = '2.5.1'
 AUTHOR = 'Dimitris Laidis'
 REPO = 'github.com/DimitrisLai/Greek-to-greeklish-renamer'
 W, H = A4
@@ -156,7 +156,7 @@ def make(out:Path):
     c.drawString(62,H-454,'Remembered settings  /  Cancel scan  /  History')
     c.drawString(62,H-477,'Safe renaming  /  Undo  /  Standalone EXE')
     c.setFont('LatoB',11);c.setFillColor(CYAN)
-    c.drawString(62,103,'VERSION 2.5.0  /  OPEN SOURCE  /  MIT LICENSE')
+    c.drawString(62,103,'VERSION 2.5.1  /  OPEN SOURCE  /  MIT LICENSE')
     c.setFillColor(HexColor('#ADBECD'));c.setFont('Lato',10)
     c.drawString(62,78,'Created by Dimitris Laidis')
     c.drawString(62,56,REPO)
@@ -171,7 +171,7 @@ def make(out:Path):
        ('<b>PDF User Manual</b>','This document; also included in the Windows ZIP.')],y,[179,CW-179],size=9.3)
     y=section(c,'Your first scan in six steps',y)
     y=bullets(c,[
-       '<b>1.</b> Download the Windows ZIP from the v2.5.0 GitHub Release.',
+       '<b>1.</b> Download the Windows ZIP from the v2.5.1 GitHub Release.',
        '<b>2.</b> Right-click the ZIP and choose <b>Extract All</b>.',
        '<b>3.</b> Double-click <b>GreeklishRenamer.exe</b>.',
        '<b>4.</b> Browse to a test folder with a few Greek filenames.',
@@ -271,7 +271,7 @@ def make(out:Path):
        'Choose <b>Undo selected run</b> from History or <b>Undo from CSV</b> for an older external log.',
        'The separate <b>greeklish_result_log_*.csv</b> lists success, skipped, failed, excluded and not processed with reasons.',
        'Verify that the folder is correct, then type the exact word <b>UNDO</b>.',
-       'Atomic no-overwrite moves prevent accidental replacement if a destination becomes occupied. Undo also refuses occupied original names.',
+       'Undo skips occupied names. If a folder cannot be restored, its entire branch is skipped.',
        'Preview and results CSV exports escape spreadsheet formula-like cells. Undo CSVs retain exact names for reliable restoration.'
     ],y)
     y=note(c,'Undo is not an independent backup','Do not delete your separate backups until you verify the results. A crash, locked file, moved directory, concurrent changes or filesystem error can prevent full restoration.',y)
@@ -316,7 +316,7 @@ def make(out:Path):
     y=title(c,9,'Project information','Release details, support channels and responsible use.')
     y=table(c,['ITEM','DETAIL'],[
        ('Project','Greek to Greeklish Renamer'),
-       ('Release','v2.5.0 — Remembered Settings & Cancel Scan'),
+       ('Release','v2.5.1 — Undo safety update'),
        ('Author','Dimitris Laidis / GitHub: DimitrisLai'),
        ('License','MIT (source code); dependencies keep their respective terms'),
        ('Source runtime','Python 3.10+, standard library (Tkinter)'),
@@ -324,13 +324,12 @@ def make(out:Path):
        ('Repository',REPO),
        ('Support','GitHub Issues (use fictional example filenames)')
     ],y,[156,CW-156],size=9.1)
-    y=section(c,'New in version 2.4.0',y)
+    y=section(c,'Recovery in version 2.5.1',y)
     y=bullets(c,[
-       'Last valid folder and file-type choices are saved locally and restored without running a scan.',
-       'Cancel a slow Preview scan; cancelled scans do not rename files or create undo logs.',
-       'Scan cancellation is separate from Stop safely for a rename already being applied.',
-       'Modern Windows 11 top-level context menus require a native signed package; the optional classic menu remains under Show more options.',
-       'Existing History/Undo, collision safeguards, CSV protections and extension filters remain available.'
+       'A log write error stops the batch. The app attempts to restore the last name without replacing existing files.',
+       'Export results to a working drive before closing. Check the original and destination names.',
+       'If a .pending.json file remains, keep it with the CSV. It records the last attempted change. Undo is blocked until the situation is resolved.',
+       'Do not force a restore over another file. Make a separate copy before manual recovery.'
     ],y)
     y=note(c,'Privacy and responsible use','The application operates locally. It does not upload filenames or file data. Keep separate backups, verify previews and avoid posting private folder paths in public issue reports.',y)
     check(y,'project page');c.showPage()
